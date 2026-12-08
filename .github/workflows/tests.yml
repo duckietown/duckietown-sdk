@@ -1,0 +1,41 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [ente]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: setup.py
+
+      # PyTurboJPEG (a Linux dependency of the SDK) loads the shared library at import time
+      - name: Install libturbojpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libturbojpeg
+
+      - name: Install the SDK and the test runner
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . "pytest==9.1.1"
+
+      - name: Run the test suite
+        env:
+          PYTHONPATH: src
+        run: python -m pytest src/duckietown_sdk_tests -v
