@@ -3,7 +3,13 @@
 from duckietown_messages.actuators import CarLights, DifferentialPWM
 from duckietown_messages.colors.rgba import RGBA
 from duckietown_messages.geometry_3d import Transformation
-from duckietown_messages.simulation import WorldEntityOutput
+from duckietown_messages.simulation import (
+    CameraExposure,
+    EgoLedProfile,
+    SunDirection,
+    VehicleDynamics,
+    WorldEntityOutput,
+)
 from duckietown_messages.standard import Boolean, Header
 
 from duckietown.sdk.middleware.base import (
@@ -44,7 +50,7 @@ class DB21M(GenericDuckiebot):
         front_right_rgba: tuple[float, float, float, float] | None,
         back_left_rgba: tuple[float, float, float, float] | None,
         back_right_rgba: tuple[float, float, float, float] | None,
-    ) -> object | None:
+    ) -> CarLights | None:
         if (
             front_left_rgba is not None
             or front_right_rgba is not None
@@ -73,7 +79,7 @@ class DB21M(GenericDuckiebot):
         header: Header,
         left_pwm: float | None,
         right_pwm: float | None,
-    ) -> object | None:
+    ) -> DifferentialPWM | None:
         if left_pwm is not None:
             if right_pwm is None:
                 message = "If 'left_pwm' is set, 'right_pwm' must be set too."
@@ -93,7 +99,7 @@ class DB21M(GenericDuckiebot):
         header: Header,
         *,
         reset_state: bool | None,
-    ) -> object | None:
+    ) -> Boolean | None:
         if reset_state is not None:
             return Boolean(
                 header=header,
@@ -112,6 +118,10 @@ class DB21M(GenericDuckiebot):
         *,
         reset_state: bool | None = None,
         reset_pose: Transformation | None = None,
+        reset_camera_exposure: CameraExposure | None = None,
+        reset_sun_direction: SunDirection | None = None,
+        reset_ego_leds: EgoLedProfile | None = None,
+        reset_vehicle_dynamics: VehicleDynamics | None = None,
     ) -> WorldEntityOutput:
         """Build this Duckiebot's per-entity gym actuator payload.
 
@@ -127,9 +137,17 @@ class DB21M(GenericDuckiebot):
             reset_pose: Where the reset puts the robot, in the frame
                 and convention of the pose the engine reports (needs
                 ``reset_state=True``).
+            reset_camera_exposure: Per-camera exposure offset for a Gym
+                reset (needs ``reset_state=True``).
+            reset_sun_direction: Replica sun direction for a Gym reset
+                (needs ``reset_state=True``).
+            reset_ego_leds: Authored lamp multipliers for a Gym reset
+                (requires a reset and no separate light commands).
+            reset_vehicle_dynamics: Motor settings for a Gym reset
+                (needs ``reset_state=True``).
 
         Raises:
-            ValueError: If ``reset_pose`` is given without
+            ValueError: If reset settings are given without
                 ``reset_state=True``.
 
         Returns:
@@ -138,6 +156,18 @@ class DB21M(GenericDuckiebot):
         """
         if reset_pose is not None and reset_state is not True:
             message = "'reset_pose' needs 'reset_state=True'."
+            raise ValueError(message)
+        if reset_camera_exposure is not None and reset_state is not True:
+            message = "'reset_camera_exposure' needs 'reset_state=True'."
+            raise ValueError(message)
+        if reset_sun_direction is not None and reset_state is not True:
+            message = "'reset_sun_direction' needs 'reset_state=True'."
+            raise ValueError(message)
+        if reset_ego_leds is not None and reset_state is not True:
+            message = "'reset_ego_leds' needs 'reset_state=True'."
+            raise ValueError(message)
+        if reset_vehicle_dynamics is not None and reset_state is not True:
+            message = "'reset_vehicle_dynamics' needs 'reset_state=True'."
             raise ValueError(message)
         header = Header()
         differential_pwm = self._set_differential_pwm(
@@ -152,6 +182,9 @@ class DB21M(GenericDuckiebot):
             back_left_rgba,
             back_right_rgba,
         )
+        if reset_ego_leds is not None and car_lights is not None:
+            message = "'reset_ego_leds' cannot include direct light commands."
+            raise ValueError(message)
         state_reset_flag = self._set_state_reset_flag(
             header,
             reset_state=reset_state,
@@ -161,6 +194,10 @@ class DB21M(GenericDuckiebot):
             car_lights=car_lights,
             state_reset_flag=state_reset_flag,
             state_reset_pose=reset_pose,
+            state_reset_camera_exposure=reset_camera_exposure,
+            state_reset_sun_direction=reset_sun_direction,
+            state_reset_ego_leds=reset_ego_leds,
+            state_reset_vehicle_dynamics=reset_vehicle_dynamics,
         )
 
     @property
