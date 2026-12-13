@@ -18,6 +18,11 @@ from duckietown_messages.geometry_3d import (
     Quaternion,
     Transformation,
 )
+from duckietown_messages.simulation import (
+    CameraExposure,
+    EgoLedProfile,
+    SunDirection,
+)
 
 from duckietown.sdk.middleware.dtps.base import (
     DTPS,
@@ -797,6 +802,50 @@ class WorldSessionTests(unittest.TestCase):
         self.assertEqual(entity_output.state_reset_pose, pose)
         with pytest.raises(ValueError, match="reset_state"):
             vehicle.make_world_entity_output(reset_pose=pose)
+
+    def test_db21m_builds_camera_exposure_only_for_resets(self) -> None:
+        """Do not allow a camera change in a normal action command."""
+        vehicle = DB21M("map_0/vehicle_0", simulated=True, gym_mode=True)
+        exposure = CameraExposure(sensor="front_center", offset_ev=-1)
+        command = vehicle.make_world_entity_output(
+            reset_state=True, reset_camera_exposure=exposure,
+        )
+        self.assertEqual(command.state_reset_camera_exposure, exposure)
+        for flag in (None, False):
+            with pytest.raises(ValueError, match="reset_state=True"):
+                vehicle.make_world_entity_output(
+                    reset_state=flag, reset_camera_exposure=exposure,
+                )
+
+    def test_db21m_builds_sun_direction_only_for_resets(self) -> None:
+        """Do not allow a lighting change in a normal action command."""
+        vehicle = DB21M("map_0/vehicle_0", simulated=True, gym_mode=True)
+        sun = SunDirection(azimuth_deg=180, elevation_deg=30)
+        command = vehicle.make_world_entity_output(
+            reset_state=True, reset_sun_direction=sun,
+        )
+        self.assertEqual(command.state_reset_sun_direction, sun)
+        with pytest.raises(ValueError, match="reset_state=True"):
+            vehicle.make_world_entity_output(reset_sun_direction=sun)
+
+    def test_db21m_rejects_mixing_ego_leds_and_live_lamps(self) -> None:
+        """A Gym reset profile and direct LED commands are exclusive."""
+        vehicle = DB21M("map_0/vehicle_0", simulated=True, gym_mode=True)
+        leds = EgoLedProfile(
+            front_intensity_scale=0.5, rear_intensity_scale=1, range_scale=1,
+        )
+        with pytest.raises(ValueError, match="reset_state=True"):
+            vehicle.make_world_entity_output(reset_ego_leds=leds)
+        with pytest.raises(ValueError, match="direct light commands"):
+            vehicle.make_world_entity_output(
+                reset_state=True, reset_ego_leds=leds,
+                front_left_rgba=(1, 1, 1, 1), front_right_rgba=(1, 1, 1, 1),
+                back_left_rgba=(1, 0, 0, 1), back_right_rgba=(1, 0, 0, 1),
+            )
+        command = vehicle.make_world_entity_output(
+            reset_state=True, reset_ego_leds=leds,
+        )
+        self.assertEqual(command.state_reset_ego_leds, leds)
 
     def test_dtps_duckiebot_resets_to_pose_in_real_time(self) -> None:
         """Publish reset poses on state/reset_pose in real time."""

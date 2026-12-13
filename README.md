@@ -87,6 +87,26 @@ separate Gym publisher for each environment. This manifest does not
 provide the strict vector protocol's run identity, coordinator claim,
 camera specifications or independent episode-reset guarantees.
 
+## Timed Realtime Control
+
+[`RealtimeDuckiebot`](src/duckietown/sdk/robots/duckiebot/realtime.py)
+uses `control/drive/` to lease one simulated Duckiebot on a compatible
+Engine and Renderer. Call `reset()` to acquire the lease and get a
+new-generation image, `observe()` for the latest available
+camera capture and pose, and `command()` to select new wheel inputs.
+The command reply confirms the *preceding* applied wheel interval,
+not an image captured at the end of it. Camera captures and odometry
+have separate timestamps. Always call `close()` in a `finally` block
+to confirm zero input and release. Use a new client for another lease
+after closing.
+
+Use [`RealtimeDuckiebotTopics`](src/duckietown/sdk/robots/duckiebot/realtime.py)
+for ordinary execution without a lease or reset. `feedback()` is a context
+manager that yields a reader for advancing camera and measured pose samples
+with separate monotonic timestamps. `send_wheels()` confirms publication,
+not actuation. Send zero input on exit; leaving `feedback()` only closes
+the subscriptions. Neither interface commands physical robots.
+
 ## DTPS Profiling Metadata
 
 DTPS session messages can carry the reserved top-level `__dtps_timing__`

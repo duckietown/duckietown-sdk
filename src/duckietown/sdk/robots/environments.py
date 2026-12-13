@@ -1,4 +1,4 @@
-"""Read-only discovery for co-located Duckiematrix replicas."""
+"""Read-only discovery for co-located Duckiematrix environments."""
 
 __all__ = ["EnvironmentInfo", "discover_environments"]
 
@@ -18,7 +18,7 @@ _POSE_AXES = ("x", "y", "z", "roll", "pitch", "yaw")
 
 @dataclass(frozen=True)
 class EnvironmentInfo:
-    """Immutable identity and placement metadata for a replica.
+    """Immutable identity and placement metadata for an environment.
 
     The manifest does not advertise strict stepping, run identity,
     camera specifications, or independent episode resets.
@@ -117,14 +117,14 @@ def _read_environment(identifier: str, descriptor: object) -> EnvironmentInfo:
 def discover_environments(
     host: str = "127.0.0.1", port: int = 7501,
 ) -> tuple[EnvironmentInfo, ...]:
-    """Read the Engine's ``map/environments`` replica manifest.
+    """Read the Engine's ``map/environments`` manifest.
 
     Results follow numeric indices rather than sorted entity names.
-    An empty tuple means the Engine has no replica metadata, including
-    legacy Engines without this topic. A topic without a published value
-    raises ConnectionError so callers can retry during startup. Network
-    errors and malformed metadata raise; callers must not infer replica
-    groupings instead.
+    An empty tuple means the Engine has no environment metadata,
+    including legacy Engines without this topic. A topic without a
+    published value raises ConnectionError so callers can retry during
+    startup. Network errors and malformed metadata raise; callers must
+    not infer environment groupings instead.
     """
     url = f"http://{host}:{port}/map/environments/"
     try:
