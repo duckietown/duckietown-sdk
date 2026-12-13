@@ -21,7 +21,7 @@ sphinx-rtd-theme
 
 jupyter
 
-duckietown-messages==0.1.2
+duckietown-messages @ git+https://github.com/duckietown/duckietown-messages.git@851e4025f48acc87d52c66c4d843eba50e7fe7c2
 dtps-http==1.6.1
 cbor2==5.9.0
 matplotlib==3.10.9
